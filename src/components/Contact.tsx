@@ -3,6 +3,7 @@ import { Send, CheckCircle2, Mail, Phone, MapPin } from 'lucide-react';
 import { PERSONAL_INFO } from '../data/portfolioData';
 import { RevealCard } from './Reveal';
 import { StackingPanel } from './StackingPanel';
+import { MagneticWrapper, WordReveal, ParallaxShape } from './MotionPrimitives';
 
 export const Contact: React.FC = () => {
   const [formData, setFormData] = useState({
@@ -61,6 +62,22 @@ export const Contact: React.FC = () => {
     }
   };
 
+  const contactBackdrop = (
+    <ParallaxShape
+      offset={30}
+      rotateRange={[6, -8]}
+      className="absolute -top-12 right-10 w-64 h-64 opacity-15 hidden md:block"
+    >
+      <svg viewBox="0 0 160 160" className="w-full h-full" fill="none">
+        <path
+          d="M20,80 C20,35 140,35 140,80 C140,125 20,125 20,80 Z"
+          stroke="var(--coral)"
+          strokeWidth="3"
+        />
+      </svg>
+    </ParallaxShape>
+  );
+
   return (
     <StackingPanel
       id="contact"
@@ -68,6 +85,7 @@ export const Contact: React.FC = () => {
       zIndex={60}
       backgroundColor="var(--surface-alt)"
       className="text-left"
+      decorativeBackdrop={contactBackdrop}
     >
       {/* Banner Card */}
       <RevealCard>
@@ -80,7 +98,10 @@ export const Contact: React.FC = () => {
               06 / CONTACT
             </span>
             <h2 id="contact-heading" className="font-display font-bold text-3xl md:text-4xl">
-              Available for professional opportunities.
+              <WordReveal
+                text="Available for professional opportunities."
+                highlightWords={['professional', 'opportunities']}
+              />
             </h2>
             <div className="flex flex-col gap-1.5 text-sm pt-1" style={{ color: 'var(--text-muted)' }}>
               <p className="inline-flex items-center gap-2">
@@ -105,31 +126,39 @@ export const Contact: React.FC = () => {
           </div>
 
           <div className="flex flex-wrap items-center gap-4">
-            <a
-              href={`mailto:${PERSONAL_INFO.contact.email}`}
-              className="px-6 py-3.5 rounded-xl font-semibold text-sm text-white transition-transform hover:-translate-y-0.5"
-              style={{ backgroundColor: 'var(--primary)' }}
-            >
-              Contact Me
-            </a>
-            <a
-              href={PERSONAL_INFO.contact.linkedin}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="px-5 py-3.5 rounded-xl font-semibold text-sm border-2 transition-transform hover:-translate-y-0.5"
-              style={{ borderColor: 'var(--border)', backgroundColor: 'var(--surface)' }}
-            >
-              LinkedIn ↗
-            </a>
-            <a
-              href={PERSONAL_INFO.contact.github}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="px-5 py-3.5 rounded-xl font-semibold text-sm border-2 transition-transform hover:-translate-y-0.5"
-              style={{ borderColor: 'var(--border)', backgroundColor: 'var(--surface)' }}
-            >
-              GitHub ↗
-            </a>
+            <MagneticWrapper>
+              <a
+                href={`mailto:${PERSONAL_INFO.contact.email}`}
+                className="inline-block px-6 py-3.5 rounded-xl font-semibold text-sm text-white transition-transform hover:-translate-y-0.5"
+                style={{ backgroundColor: 'var(--primary)' }}
+              >
+                Contact Me
+              </a>
+            </MagneticWrapper>
+
+            <MagneticWrapper>
+              <a
+                href={PERSONAL_INFO.contact.linkedin}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-block px-5 py-3.5 rounded-xl font-semibold text-sm border-2 transition-transform hover:-translate-y-0.5"
+                style={{ borderColor: 'var(--border)', backgroundColor: 'var(--surface)' }}
+              >
+                LinkedIn ↗
+              </a>
+            </MagneticWrapper>
+
+            <MagneticWrapper>
+              <a
+                href={PERSONAL_INFO.contact.github}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-block px-5 py-3.5 rounded-xl font-semibold text-sm border-2 transition-transform hover:-translate-y-0.5"
+                style={{ borderColor: 'var(--border)', backgroundColor: 'var(--surface)' }}
+              >
+                GitHub ↗
+              </a>
+            </MagneticWrapper>
           </div>
         </div>
       </RevealCard>
@@ -218,15 +247,17 @@ export const Contact: React.FC = () => {
                 style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg)', color: 'var(--text)' }}
               />
 
-              <button
-                type="submit"
-                disabled={status === 'submitting'}
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-semibold text-sm text-white transition-transform hover:-translate-y-0.5 cursor-pointer disabled:opacity-60"
-                style={{ backgroundColor: 'var(--primary)' }}
-              >
-                <Send className="w-4 h-4" aria-hidden="true" />
-                <span>{status === 'submitting' ? 'Sending...' : 'Send Message'}</span>
-              </button>
+              <MagneticWrapper>
+                <button
+                  type="submit"
+                  disabled={status === 'submitting'}
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-semibold text-sm text-white transition-transform hover:-translate-y-0.5 cursor-pointer disabled:opacity-60"
+                  style={{ backgroundColor: 'var(--primary)' }}
+                >
+                  <Send className="w-4 h-4" aria-hidden="true" />
+                  <span>{status === 'submitting' ? 'Sending...' : 'Send Message'}</span>
+                </button>
+              </MagneticWrapper>
             </form>
           )}
         </div>

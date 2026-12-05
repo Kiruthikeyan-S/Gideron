@@ -170,6 +170,17 @@ export const SKILL_CATEGORIES: SkillCategory[] = [
 
 export const EXPERIENCES: ExperienceItem[] = [
   {
+    role: "Data Analyst | Software Tester | AI Engineering",
+    company: "Accelinnovele",
+    duration: "August 31, 2026 – Present",
+    description: [
+      "Data Analytics: Working with data, analysing information, and supporting data-related tasks.",
+      "Software Testing: Testing applications, identifying bugs, and checking functionality.",
+      "AI Engineering: Contributing to AI-related tasks and projects while developing practical experience in data analytics, software quality, and AI technologies.",
+    ],
+    skills: ["Data Analytics", "Software Testing", "AI Engineering", "Bug Tracking", "Quality Assurance"],
+  },
+  {
     role: "UI Developer Intern",
     company: "Duhzine IT Solutions Pvt. Ltd.",
     duration: "March 2026 – June 2026",

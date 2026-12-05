@@ -1,16 +1,26 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { motion, useScroll, useTransform, useReducedMotion } from 'framer-motion';
 import { X, Github, ExternalLink, BookOpen } from 'lucide-react';
 import { FEATURED_PROJECTS } from '../data/portfolioData';
 import type { Project } from '../data/portfolioData';
 import { Reveal, RevealCard } from './Reveal';
 import { StackingPanel } from './StackingPanel';
+import { MaskImageReveal, WordReveal } from './MotionPrimitives';
 
 const CATEGORIES = ['All', 'Mobile App', 'Full-Stack Web', 'Computer Vision', 'AI / ML', 'Data Analytics'];
 
 export const Projects: React.FC = () => {
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
+  const railRef = useRef<HTMLDivElement | null>(null);
+  const shouldReduceMotion = useReducedMotion();
+
+  const { scrollYProgress: railScroll } = useScroll({
+    target: railRef,
+    offset: ['start end', 'end start'],
+  });
+  const railX = useTransform(railScroll, [0, 1], ['2%', '-14%']);
 
   const filteredProjects =
     selectedCategory === 'All'
@@ -32,6 +42,8 @@ export const Projects: React.FC = () => {
     return colors[idx % colors.length];
   };
 
+  const liveHighlights = FEATURED_PROJECTS.filter((p) => p.playStore || (p.demo && p.demo !== p.github));
+
   return (
     <>
       <StackingPanel
@@ -42,7 +54,7 @@ export const Projects: React.FC = () => {
         className="text-left"
       >
         <Reveal>
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-8">
             <div>
               <span
                 className="font-mono-code text-xs font-medium uppercase"
@@ -51,7 +63,7 @@ export const Projects: React.FC = () => {
                 02 / FEATURED PROJECTS
               </span>
               <h2 id="projects-heading" className="font-display font-bold text-4xl mt-2">
-                Dynamic Project Showcase
+                <WordReveal text="Dynamic Project Showcase" highlightWords={['Showcase']} />
               </h2>
             </div>
 
@@ -81,7 +93,43 @@ export const Projects: React.FC = () => {
           </div>
         </Reveal>
 
-        {/* Creative 3D Project Grid */}
+        {/* Horizontal Scroll-Driven Live Releases Showcase Strip */}
+        <div
+          ref={railRef}
+          className="mb-10 overflow-hidden rounded-2xl border-2 p-4"
+          style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg)' }}
+        >
+          <p className="font-mono-code text-[11px] font-bold uppercase mb-3" style={{ color: 'var(--coral)' }}>
+            LIVE RELEASES &amp; DEPLOYMENTS (SCROLL-LINKED)
+          </p>
+          <motion.div
+            style={shouldReduceMotion ? undefined : { x: railX }}
+            className="flex gap-4 w-max will-change-transform"
+          >
+            {liveHighlights.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setSelectedProject(item)}
+                className="px-4 py-2.5 rounded-xl border-2 flex items-center gap-3 text-left transition-transform hover:-translate-y-0.5 cursor-pointer shrink-0"
+                style={{ borderColor: 'var(--border)', backgroundColor: 'var(--surface)' }}
+              >
+                <span
+                  className="w-2.5 h-2.5 rounded-full shrink-0"
+                  style={{ backgroundColor: item.playStore ? 'var(--coral)' : 'var(--secondary)' }}
+                />
+                <div>
+                  <p className="font-display font-bold text-xs">{item.title}</p>
+                  <p className="font-mono-code text-[10px]" style={{ color: 'var(--text-muted)' }}>
+                    {item.badgeLabel}
+                  </p>
+                </div>
+              </button>
+            ))}
+          </motion.div>
+        </div>
+
+        {/* Creative 3D Project Grid with Mask Image Reveals */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
           {filteredProjects.map((project, idx) => {
             const isLead = selectedCategory === 'All' && idx === 0;
@@ -91,18 +139,21 @@ export const Projects: React.FC = () => {
             return (
               <RevealCard
                 key={project.id}
-                delay={(idx % 3) * 0.07}
+                delay={(idx % 3) * 0.08}
                 className={`h-full ${isLead ? 'lg:col-span-2' : ''}`}
               >
-                <article className="card-3d rounded-2xl overflow-hidden flex flex-col justify-between h-full">
+                <article className="group card-3d rounded-2xl overflow-hidden flex flex-col justify-between h-full">
                   <div>
-                    <img
-                      src={project.image}
-                      alt={`${project.title} preview`}
-                      loading="lazy"
-                      className={`w-full object-cover border-b-2 ${isLead ? 'h-64' : 'h-56'}`}
-                      style={{ borderColor: 'var(--border)' }}
-                    />
+                    <div className="overflow-hidden border-b-2" style={{ borderColor: 'var(--border)' }}>
+                      <MaskImageReveal
+                        src={project.image}
+                        alt={`${project.title} preview`}
+                        delay={(idx % 3) * 0.06}
+                        className={`w-full object-cover transition-transform duration-500 group-hover:scale-105 ${
+                          isLead ? 'h-64' : 'h-56'
+                        }`}
+                      />
+                    </div>
 
                     <div className="p-6 flex flex-col gap-3">
                       <span className="font-mono-code text-xs font-medium" style={{ color: accent }}>
@@ -184,7 +235,7 @@ export const Projects: React.FC = () => {
         </div>
       </StackingPanel>
 
-      {/* Portal-rendered Modal so it sits above all sticky layers */}
+      {/* Portal-rendered Modal */}
       {selectedProject &&
         createPortal(
           <div

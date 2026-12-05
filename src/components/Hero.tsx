@@ -2,6 +2,7 @@ import React from 'react';
 import { motion, useMotionValue, useSpring, useTransform, useReducedMotion } from 'framer-motion';
 import { PERSONAL_INFO } from '../data/portfolioData';
 import { StackingPanel } from './StackingPanel';
+import { MagneticWrapper, WordReveal, ParallaxShape } from './MotionPrimitives';
 
 const HERO_PILLARS = ['Web Development', 'Mobile Apps', 'AI & Computer Vision'];
 const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
@@ -29,6 +30,36 @@ export const Hero: React.FC = () => {
     mouseY.set(0);
   };
 
+  const heroBackdrop = (
+    <>
+      {/* Organic Curved SVG Shape with Scroll Parallax */}
+      <ParallaxShape
+        offset={55}
+        rotateRange={[-6, 10]}
+        className="absolute -top-16 -right-16 w-80 h-80 opacity-20 hidden md:block"
+      >
+        <svg viewBox="0 0 200 200" className="w-full h-full" fill="none">
+          <path
+            d="M45.7,-63.2C59.3,-54.8,70.4,-41.4,75.8,-26.1C81.2,-10.8,80.9,6.4,74.8,21.4C68.7,36.4,56.8,49.2,42.8,58.6C28.8,68,12.7,74,-3.8,78.4C-20.3,82.8,-37.2,85.6,-51.1,78.5C-65,71.4,-75.9,54.4,-80.2,36.4C-84.5,18.4,-82.2,-0.6,-75.5,-17.5C-68.8,-34.4,-57.7,-49.2,-43.9,-57.7C-30.1,-66.2,-13.6,-68.4,1.9,-70.7C17.4,-73,32.1,-71.6,45.7,-63.2Z"
+            transform="translate(100 100)"
+            stroke="var(--primary)"
+            strokeWidth="3"
+          />
+        </svg>
+      </ParallaxShape>
+
+      <ParallaxShape
+        offset={-40}
+        rotateRange={[8, -10]}
+        className="absolute bottom-8 left-6 w-44 h-44 opacity-15 hidden md:block"
+      >
+        <svg viewBox="0 0 120 120" className="w-full h-full" fill="none">
+          <circle cx="60" cy="60" r="46" stroke="var(--coral)" strokeWidth="2.5" strokeDasharray="8 8" />
+        </svg>
+      </ParallaxShape>
+    </>
+  );
+
   return (
     <StackingPanel
       id="home"
@@ -36,13 +67,10 @@ export const Hero: React.FC = () => {
       zIndex={10}
       backgroundColor="var(--bg)"
       isFirst
-      className="relative"
+      decorativeBackdrop={heroBackdrop}
     >
-      {/* Subtle Architectural Dot Grid */}
-      <div
-        className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center"
-      >
-        {/* Left Column: Staggered Layer Entrance */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+        {/* Left Column: Kinetic Typography & Magnetic CTAs */}
         <div className="lg:col-span-7 flex flex-col gap-6 text-left">
           <motion.div
             initial={{ opacity: 0, y: 14 }}
@@ -55,21 +83,20 @@ export const Hero: React.FC = () => {
             <span>Available for opportunities</span>
           </motion.div>
 
-          <motion.h1
+          <h1
             id="hero-heading"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.55, delay: 0.08, ease: EASE }}
-            className="font-display font-bold text-5xl sm:text-6xl md:text-7xl leading-[1.05]"
+            className="font-display font-bold text-5xl sm:text-6xl md:text-7xl leading-[1.06]"
           >
-            Turning Ideas Into{' '}
-            <span style={{ color: 'var(--primary)' }}>Digital Experiences.</span>
-          </motion.h1>
+            <WordReveal
+              text="Turning Ideas Into Digital Experiences."
+              highlightWords={['Digital', 'Experiences']}
+            />
+          </h1>
 
           <motion.p
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.16, ease: EASE }}
+            transition={{ duration: 0.5, delay: 0.25, ease: EASE }}
             className="font-mono-code text-sm font-semibold tracking-wider"
             style={{ color: 'var(--primary)' }}
           >
@@ -79,7 +106,7 @@ export const Hero: React.FC = () => {
           <motion.p
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.22, ease: EASE }}
+            transition={{ duration: 0.5, delay: 0.32, ease: EASE }}
             className="text-base sm:text-lg max-w-xl leading-relaxed"
             style={{ color: 'var(--text-muted)' }}
           >
@@ -90,7 +117,7 @@ export const Hero: React.FC = () => {
           <motion.div
             initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.28, ease: EASE }}
+            transition={{ duration: 0.5, delay: 0.38, ease: EASE }}
             className="flex flex-wrap gap-2.5"
           >
             {HERO_PILLARS.map((pillar) => (
@@ -104,28 +131,32 @@ export const Hero: React.FC = () => {
             ))}
           </motion.div>
 
-          {/* Action Buttons */}
+          {/* Magnetic CTA Buttons */}
           <motion.div
             initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.34, ease: EASE }}
+            transition={{ duration: 0.5, delay: 0.44, ease: EASE }}
             className="flex flex-wrap items-center gap-4 pt-2"
           >
-            <a
-              href="#projects"
-              className="px-6 py-3.5 rounded-xl font-semibold text-sm text-white transition-transform hover:-translate-y-0.5"
-              style={{ backgroundColor: 'var(--primary)' }}
-            >
-              Explore Projects ↗
-            </a>
+            <MagneticWrapper>
+              <a
+                href="#projects"
+                className="inline-block px-6 py-3.5 rounded-xl font-semibold text-sm text-white transition-transform hover:-translate-y-0.5"
+                style={{ backgroundColor: 'var(--primary)' }}
+              >
+                Explore Projects ↗
+              </a>
+            </MagneticWrapper>
 
-            <a
-              href="#contact"
-              className="px-6 py-3.5 rounded-xl font-semibold text-sm border-2 transition-transform hover:-translate-y-0.5"
-              style={{ borderColor: 'var(--border)', backgroundColor: 'var(--surface)' }}
-            >
-              Get in Touch
-            </a>
+            <MagneticWrapper>
+              <a
+                href="#contact"
+                className="inline-block px-6 py-3.5 rounded-xl font-semibold text-sm border-2 transition-transform hover:-translate-y-0.5"
+                style={{ borderColor: 'var(--border)', backgroundColor: 'var(--surface)' }}
+              >
+                Get in Touch
+              </a>
+            </MagneticWrapper>
 
             <a
               href={PERSONAL_INFO.contact.github}
@@ -205,7 +236,7 @@ export const Hero: React.FC = () => {
                 key={tile.top}
                 initial={{ opacity: 0, y: 16 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.45, delay: 0.38 + idx * 0.08, ease: EASE }}
+                transition={{ duration: 0.45, delay: 0.4 + idx * 0.08, ease: EASE }}
                 className="card-3d rounded-2xl p-3.5 text-left"
               >
                 <p

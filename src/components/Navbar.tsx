@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { motion } from 'framer-motion';
 
 interface NavbarProps {
   darkMode: boolean;
@@ -20,7 +21,7 @@ export const Navbar: React.FC<NavbarProps> = ({ darkMode, setDarkMode }) => {
 
   useEffect(() => {
     const handleScroll = () => {
-      const scrollPosition = window.scrollY + 180;
+      const scrollPosition = window.scrollY + 200;
       let cumulativeTop = 0;
 
       for (let i = 0; i < NAV_LINKS.length; i++) {
@@ -61,8 +62,11 @@ export const Navbar: React.FC<NavbarProps> = ({ darkMode, setDarkMode }) => {
 
   return (
     <header
-      className="sticky top-0 z-[80] border-b-2"
-      style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
+      className="sticky top-0 z-[80] border-b-2 backdrop-blur-md"
+      style={{
+        backgroundColor: 'color-mix(in srgb, var(--bg) 90%, transparent)',
+        borderColor: 'var(--border)',
+      }}
     >
       <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between gap-4">
         <a
@@ -78,9 +82,11 @@ export const Navbar: React.FC<NavbarProps> = ({ darkMode, setDarkMode }) => {
           </span>
         </a>
 
+        {/* Animated Navigation Indicator */}
         <nav
           aria-label="Primary navigation"
-          className="hidden md:flex items-center gap-7 text-sm font-semibold"
+          className="hidden md:flex items-center gap-1.5 p-1 rounded-xl border-2"
+          style={{ borderColor: 'var(--border)', backgroundColor: 'var(--surface)' }}
         >
           {NAV_LINKS.map((link) => {
             const isActive = activeSection === link.href.substring(1);
@@ -89,10 +95,18 @@ export const Navbar: React.FC<NavbarProps> = ({ darkMode, setDarkMode }) => {
                 key={link.name}
                 href={link.href}
                 onClick={(e) => scrollToSection(e, link.href)}
-                className="transition-opacity hover:opacity-75"
-                style={{ color: isActive ? 'var(--primary)' : 'var(--text)' }}
+                className="relative px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors"
+                style={{ color: isActive ? '#ffffff' : 'var(--text)' }}
               >
-                {link.name}
+                {isActive && (
+                  <motion.span
+                    layoutId="nav-active-pill"
+                    transition={{ type: 'spring', stiffness: 360, damping: 30 }}
+                    className="absolute inset-0 rounded-lg"
+                    style={{ backgroundColor: 'var(--primary)' }}
+                  />
+                )}
+                <span className="relative z-10">{link.name}</span>
               </a>
             );
           })}

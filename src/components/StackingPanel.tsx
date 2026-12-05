@@ -9,6 +9,7 @@ interface StackingPanelProps {
   children: React.ReactNode;
   className?: string;
   isFirst?: boolean;
+  decorativeBackdrop?: React.ReactNode;
 }
 
 export const StackingPanel: React.FC<StackingPanelProps> = ({
@@ -19,30 +20,34 @@ export const StackingPanel: React.FC<StackingPanelProps> = ({
   children,
   className = '',
   isFirst = false,
+  decorativeBackdrop,
 }) => {
   const trackRef = useRef<HTMLDivElement | null>(null);
   const panelRef = useRef<HTMLElement | null>(null);
   const shouldReduceMotion = useReducedMotion();
   const [stickyTop, setStickyTop] = useState<number>(64);
-  const [trackMinHeight, setTrackMinHeight] = useState<string>('125svh');
+  const [trackMinHeight, setTrackMinHeight] = useState<string>('126svh');
+  const [isMobile, setIsMobile] = useState<boolean>(false);
 
-  // Measure inner panel height vs viewport height:
-  // - Gives every panel a smooth dwell runway so it stays pinned briefly before the next layer covers it.
-  // - If a panel is taller than the viewport (e.g. Featured Projects or mobile), lets user scroll 100% of it before pinning.
   useEffect(() => {
     const updateMeasurements = () => {
       const panel = panelRef.current;
       if (!panel) return;
+      const vw = window.innerWidth;
       const vh = window.innerHeight;
+      const mobile = vw < 768;
+      setIsMobile(mobile);
+
       const navHeight = 64;
       const panelHeight = panel.getBoundingClientRect().height;
+      const dwellRatio = mobile ? 0.12 : 0.24;
 
       if (panelHeight > vh - navHeight) {
         setStickyTop(vh - panelHeight);
-        setTrackMinHeight(`${Math.round(panelHeight + vh * 0.22)}px`);
+        setTrackMinHeight(`${Math.round(panelHeight + vh * dwellRatio)}px`);
       } else {
         setStickyTop(navHeight);
-        setTrackMinHeight('125svh');
+        setTrackMinHeight(mobile ? '112svh' : '126svh');
       }
     };
 
@@ -63,17 +68,16 @@ export const StackingPanel: React.FC<StackingPanelProps> = ({
     offset: ['start start', 'end start'],
   });
 
-  // Spring-smoothed progress for silky, weighted layer transitions
   const smoothProgress = useSpring(scrollYProgress, {
-    stiffness: 120,
+    stiffness: 130,
     damping: 26,
     mass: 0.35,
   });
 
-  // Panel stays at full scale/opacity during its dwell, then smoothly recedes as the next panel covers it
-  const scale = useTransform(smoothProgress, [0, 0.35, 1], [1, 1, 0.92]);
-  const opacity = useTransform(smoothProgress, [0, 0.45, 1], [1, 1, 0.45]);
-  const y = useTransform(smoothProgress, [0, 0.35, 1], [0, 0, -24]);
+  // Layered depth: when the next panel rises over this panel, it recedes in scale, opacity, and Y
+  const scale = useTransform(smoothProgress, [0, 0.35, 1], [1, 1, isMobile ? 0.96 : 0.92]);
+  const opacity = useTransform(smoothProgress, [0, 0.45, 1], [1, 1, isMobile ? 0.65 : 0.45]);
+  const y = useTransform(smoothProgress, [0, 0.35, 1], [0, 0, isMobile ? -12 : -28]);
 
   return (
     <div
@@ -95,15 +99,18 @@ export const StackingPanel: React.FC<StackingPanelProps> = ({
         }}
         className={`${
           shouldReduceMotion ? 'relative' : 'sticky'
-        } min-h-[100svh] w-full flex flex-col justify-center ${
+        } min-h-[100svh] w-full flex flex-col justify-center overflow-hidden ${
           isFirst
             ? ''
-            : 'rounded-t-[2rem] md:rounded-t-[2.75rem] border-t-2 shadow-[0_-24px_60px_-15px_rgba(15,23,42,0.22)] dark:shadow-[0_-24px_60px_-15px_rgba(0,0,0,0.75)]'
+            : 'rounded-t-[2rem] md:rounded-t-[3rem] border-t-2 shadow-[0_-24px_60px_-15px_rgba(15,23,42,0.20)] dark:shadow-[0_-24px_60px_-15px_rgba(0,0,0,0.75)]'
         } ${className}`}
       >
+        {/* Optional Per-Scene Parallax / Curved Backdrop */}
+        {decorativeBackdrop}
+
         <motion.div
           style={shouldReduceMotion ? undefined : { scale, opacity, y }}
-          className="w-full max-w-7xl mx-auto px-6 py-16 md:py-24 origin-top will-change-transform"
+          className="relative z-10 w-full max-w-7xl mx-auto px-6 py-16 md:py-24 origin-top will-change-transform"
         >
           {children}
         </motion.div>

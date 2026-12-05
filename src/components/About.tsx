@@ -1,7 +1,9 @@
-import React from 'react';
+import React, { useRef } from 'react';
+import { motion, useScroll, useTransform, useReducedMotion } from 'framer-motion';
 import { PERSONAL_INFO } from '../data/portfolioData';
 import { Reveal, RevealCard } from './Reveal';
 import { StackingPanel } from './StackingPanel';
+import { WordReveal, ParallaxShape } from './MotionPrimitives';
 
 const WHAT_I_DO = [
   'Mobile & Android app development (Google Play)',
@@ -13,6 +15,43 @@ const WHAT_I_DO = [
 
 export const About: React.FC = () => {
   const bioParagraphs = PERSONAL_INFO.aboutBio.split('\n\n');
+  const svgRef = useRef<HTMLDivElement | null>(null);
+  const shouldReduceMotion = useReducedMotion();
+
+  const { scrollYProgress } = useScroll({
+    target: svgRef,
+    offset: ['start end', 'end start'],
+  });
+  const pathLength = useTransform(scrollYProgress, [0.1, 0.7], [0, 1]);
+
+  const aboutBackdrop = (
+    <div ref={svgRef} className="absolute inset-0 pointer-events-none overflow-hidden" aria-hidden="true">
+      <svg
+        viewBox="0 0 1200 500"
+        className="w-full h-full opacity-15"
+        preserveAspectRatio="none"
+        fill="none"
+      >
+        <motion.path
+          d="M-50,420 C250,120 480,460 760,210 C960,30 1120,260 1260,120"
+          stroke="var(--primary)"
+          strokeWidth="4"
+          strokeLinecap="round"
+          style={shouldReduceMotion ? undefined : { pathLength }}
+        />
+      </svg>
+
+      <ParallaxShape
+        offset={35}
+        rotateRange={[-12, 12]}
+        className="absolute top-12 right-12 w-24 h-24 opacity-20 hidden lg:block"
+      >
+        <svg viewBox="0 0 100 100" className="w-full h-full" fill="none">
+          <rect x="18" y="18" width="64" height="64" rx="16" stroke="var(--secondary)" strokeWidth="3" />
+        </svg>
+      </ParallaxShape>
+    </div>
+  );
 
   return (
     <StackingPanel
@@ -21,6 +60,7 @@ export const About: React.FC = () => {
       zIndex={40}
       backgroundColor="var(--surface)"
       className="text-left"
+      decorativeBackdrop={aboutBackdrop}
     >
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
         {/* Left Column */}
@@ -33,7 +73,7 @@ export const About: React.FC = () => {
               04 / ABOUT
             </span>
             <h2 id="about-heading" className="font-display font-bold text-4xl mt-2">
-              About Me.
+              <WordReveal text="About Me." highlightWords={['Me']} />
             </h2>
           </Reveal>
 
