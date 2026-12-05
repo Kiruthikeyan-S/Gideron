@@ -7,6 +7,37 @@ import { MagneticWrapper, WordReveal, ParallaxShape } from './MotionPrimitives';
 const HERO_PILLARS = ['Web Development', 'Mobile Apps', 'AI & Computer Vision'];
 const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
+const STUCK_GRID_ITEMS: {
+  label: string;
+  start: number;
+  end: number;
+  color: string;
+  sizeClass: string;
+  isCenter?: boolean;
+  desktopOnly?: boolean;
+}[] = [
+  { label: 'React', start: 2, end: 13, color: 'var(--primary)', sizeClass: 'text-xl md:text-3xl' },
+  { label: 'TypeScript', start: 3, end: 14, color: 'var(--secondary)', sizeClass: 'text-lg md:text-2xl' },
+  { label: 'Python', start: 4, end: 15, color: 'var(--coral)', sizeClass: 'text-xl md:text-3xl' },
+  { label: 'FastAPI', start: 5, end: 16, color: 'var(--primary)', sizeClass: 'text-lg md:text-2xl', desktopOnly: true },
+  { label: 'Data Analytics', start: 6, end: 17, color: 'var(--secondary)', sizeClass: 'text-lg md:text-2xl' },
+  {
+    label: 'Full Stack Development',
+    start: 4,
+    end: 19,
+    color: 'var(--text)',
+    sizeClass: '',
+    isCenter: true,
+  },
+  { label: 'Software Testing', start: 7, end: 18, color: 'var(--coral)', sizeClass: 'text-lg md:text-2xl' },
+  { label: 'AI Engineering', start: 5, end: 17, color: 'var(--primary)', sizeClass: 'text-xl md:text-3xl' },
+  { label: 'Computer Vision', start: 8, end: 19, color: 'var(--secondary)', sizeClass: 'text-lg md:text-2xl' },
+  { label: 'UI/UX', start: 9, end: 20, color: 'var(--coral)', sizeClass: 'text-2xl md:text-4xl' },
+  { label: 'YOLOv11', start: 10, end: 20, color: 'var(--primary)', sizeClass: 'text-lg md:text-2xl', desktopOnly: true },
+  { label: 'MongoDB', start: 11, end: 21, color: 'var(--secondary)', sizeClass: 'text-lg md:text-2xl', desktopOnly: true },
+  { label: 'React Native', start: 12, end: 22, color: 'var(--coral)', sizeClass: 'text-lg md:text-2xl', desktopOnly: true },
+];
+
 export const Hero: React.FC = () => {
   const shouldReduceMotion = useReducedMotion();
   const mouseX = useMotionValue(0);
@@ -32,6 +63,27 @@ export const Hero: React.FC = () => {
 
   const heroBackdrop = (
     <>
+      {/* 4x4 CSS Scroll-Driven 3D Typography Field (.stuck-grid) */}
+      <div className="stuck-grid" aria-hidden="true">
+        {STUCK_GRID_ITEMS.map((item) => (
+          <span
+            key={item.label}
+            className={`stuck-grid-item ${item.sizeClass} ${
+              item.isCenter ? 'stuck-grid-item--center' : ''
+            } ${item.desktopOnly ? 'stuck-grid-item--desktop-only' : ''}`}
+            style={
+              {
+                '--range-start': item.start,
+                '--range-end': item.end,
+                '--item-color': item.color,
+              } as React.CSSProperties
+            }
+          >
+            {item.label}
+          </span>
+        ))}
+      </div>
+
       {/* Organic Curved SVG Shape with Scroll Parallax */}
       <ParallaxShape
         offset={55}
@@ -67,6 +119,7 @@ export const Hero: React.FC = () => {
       zIndex={10}
       backgroundColor="var(--bg)"
       isFirst
+      dwellRatioDesktop={0.85}
       decorativeBackdrop={heroBackdrop}
     >
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">

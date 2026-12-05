@@ -10,6 +10,7 @@ interface StackingPanelProps {
   className?: string;
   isFirst?: boolean;
   decorativeBackdrop?: React.ReactNode;
+  dwellRatioDesktop?: number;
 }
 
 export const StackingPanel: React.FC<StackingPanelProps> = ({
@@ -21,6 +22,7 @@ export const StackingPanel: React.FC<StackingPanelProps> = ({
   className = '',
   isFirst = false,
   decorativeBackdrop,
+  dwellRatioDesktop = 0.24,
 }) => {
   const trackRef = useRef<HTMLDivElement | null>(null);
   const panelRef = useRef<HTMLElement | null>(null);
@@ -40,14 +42,14 @@ export const StackingPanel: React.FC<StackingPanelProps> = ({
 
       const navHeight = 64;
       const panelHeight = panel.getBoundingClientRect().height;
-      const dwellRatio = mobile ? 0.12 : 0.24;
+      const dwellRatio = mobile ? 0.14 : dwellRatioDesktop;
 
       if (panelHeight > vh - navHeight) {
         setStickyTop(vh - panelHeight);
         setTrackMinHeight(`${Math.round(panelHeight + vh * dwellRatio)}px`);
       } else {
         setStickyTop(navHeight);
-        setTrackMinHeight(mobile ? '112svh' : '126svh');
+        setTrackMinHeight(mobile ? '114svh' : `${Math.round(100 + dwellRatio * 100)}svh`);
       }
     };
 
@@ -61,7 +63,7 @@ export const StackingPanel: React.FC<StackingPanelProps> = ({
       resizeObserver.disconnect();
       window.removeEventListener('resize', updateMeasurements);
     };
-  }, []);
+  }, [dwellRatioDesktop]);
 
   const { scrollYProgress } = useScroll({
     target: trackRef,

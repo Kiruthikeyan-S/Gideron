@@ -98,15 +98,142 @@
   animation: floatSlow 6s ease-in-out infinite;
 }
 
+/* ============================================================================
+   CSS SCROLL-DRIVEN 3D TYPOGRAPHY (.stuck-grid)
+   ============================================================================ */
+.stuck-grid {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: repeat(4, minmax(0, 1fr));
+  place-items: center;
+  perspective: 1000px;
+  transform-style: preserve-3d;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 2;
+}
+
+.stuck-grid-item {
+  --range-start: 2;
+  --range-end: 18;
+  --item-color: var(--primary);
+  font-family: 'Space Grotesk', system-ui, sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--item-color);
+  transform-style: preserve-3d;
+  will-change: transform, opacity;
+  user-select: none;
+  text-align: center;
+  line-height: 1.1;
+  padding: 0.25rem 0.5rem;
+}
+
+.stuck-grid-item--center {
+  grid-column: 2 / 4;
+  grid-row: 2 / 4;
+  font-size: clamp(2rem, 5vw, 4.25rem);
+  z-index: 3;
+}
+
+@keyframes zoom-in {
+  0% {
+    opacity: 0;
+    transform: translateZ(-1200px) scale(0.75);
+    filter: blur(6px);
+  }
+  30% {
+    opacity: 0.92;
+    transform: translateZ(-200px) scale(0.95);
+    filter: blur(0px);
+  }
+  65% {
+    opacity: 1;
+    transform: translateZ(120px) scale(1.06);
+    filter: blur(0px);
+  }
+  100% {
+    opacity: 0;
+    transform: translateZ(750px) scale(1.3);
+    filter: blur(4px);
+  }
+}
+
+@keyframes zoom-in-mobile {
+  0% {
+    opacity: 0;
+    transform: translateZ(-600px) scale(0.8);
+  }
+  45% {
+    opacity: 0.85;
+    transform: translateZ(0px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateZ(360px) scale(1.15);
+  }
+}
+
+/* Native CSS Scroll-Driven Animation when supported */
+@supports (animation-timeline: scroll(root block)) {
+  .stuck-grid-item {
+    opacity: 0;
+    animation: zoom-in linear both;
+    animation-timeline: scroll(root block);
+    animation-range: calc(var(--range-start) * 1%) calc(var(--range-end) * 1%);
+  }
+
+  @media (max-width: 767px) {
+    .stuck-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: repeat(4, minmax(0, 1fr));
+      perspective: 700px;
+    }
+    .stuck-grid-item--center {
+      grid-column: 1 / 3;
+      grid-row: 2 / 4;
+      font-size: clamp(1.5rem, 6vw, 2.5rem);
+    }
+    .stuck-grid-item {
+      animation-name: zoom-in-mobile;
+      animation-range: calc(var(--range-start) * 0.45%) calc(var(--range-end) * 0.45%);
+    }
+    .stuck-grid-item--desktop-only {
+      display: none;
+    }
+  }
+}
+
+/* Graceful fallback for browsers without scroll-driven animation support */
+@supports not (animation-timeline: scroll(root block)) {
+  .stuck-grid-item {
+    opacity: 0.12;
+    animation: floatSlow 7s ease-in-out infinite;
+    animation-delay: calc(var(--range-start) * -0.2s);
+  }
+  @media (max-width: 767px) {
+    .stuck-grid-item--desktop-only {
+      display: none;
+    }
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
   .float-geo,
   .tilt-object,
-  .card-3d {
+  .card-3d,
+  .stuck-grid-item {
     animation: none !important;
     transform: none !important;
     transition: none !important;
+    filter: none !important;
+  }
+  .stuck-grid-item {
+    opacity: 0.08 !important;
   }
 }
