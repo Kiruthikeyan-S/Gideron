@@ -1,12 +1,13 @@
-import React, { useEffect, useState } from 'react';
-import { motion } from 'framer-motion';
-import { Github, Star, GitFork, Users, BookOpen, ExternalLink, Code2, Activity } from 'lucide-react';
+import React, { useEffect, useState, useCallback } from 'react';
+import { Github, Star, GitFork, ExternalLink, RefreshCw } from 'lucide-react';
+import { PERSONAL_INFO } from '../data/portfolioData';
+import { Reveal, RevealCard } from './Reveal';
 
 interface GitHubProfile {
   avatar_url: string;
-  name: string;
+  name: string | null;
   login: string;
-  bio: string;
+  bio: string | null;
   public_repos: number;
   followers: number;
   following: number;
@@ -16,11 +17,11 @@ interface GitHubProfile {
 interface GitHubRepo {
   id: number;
   name: string;
-  description: string;
+  description: string | null;
   html_url: string;
   stargazers_count: number;
   forks_count: number;
-  language: string;
+  language: string | null;
   updated_at: string;
 }
 
@@ -28,231 +29,159 @@ export const GitHubSection: React.FC = () => {
   const [profile, setProfile] = useState<GitHubProfile | null>(null);
   const [repos, setRepos] = useState<GitHubRepo[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    const fetchGitHubData = async () => {
-      try {
-        const [profileRes, reposRes] = await Promise.all([
-          fetch('https://api.github.com/users/Kiruthikeyan-S'),
-          fetch('https://api.github.com/users/Kiruthikeyan-S/repos?sort=updated&per_page=6'),
-        ]);
+  const fetchGitHubData = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const [profileRes, reposRes] = await Promise.all([
+        fetch('https://api.github.com/users/Kiruthikeyan-S'),
+        fetch('https://api.github.com/users/Kiruthikeyan-S/repos?sort=updated&per_page=6'),
+      ]);
 
-        if (profileRes.ok) {
-          const profileData = await profileRes.json();
-          setProfile(profileData);
-        }
-
-        if (reposRes.ok) {
-          const reposData = await reposRes.json();
-          setRepos(reposData);
-        }
-      } catch (err) {
-        console.error('GitHub API error:', err);
-      } finally {
-        setLoading(false);
+      if (!profileRes.ok && !reposRes.ok) {
+        throw new Error('Unable to load live GitHub data right now.');
       }
-    };
 
-    fetchGitHubData();
+      if (profileRes.ok) {
+        setProfile(await profileRes.json());
+      }
+
+      if (reposRes.ok) {
+        const reposData = await reposRes.json();
+        setRepos(Array.isArray(reposData) ? reposData : []);
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'GitHub API unavailable.');
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
+  useEffect(() => {
+    fetchGitHubData();
+  }, [fetchGitHubData]);
+
   return (
-    <section id="github" className="py-24 relative overflow-hidden bg-noise">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-        {/* Section Header */}
-        <div className="text-center max-w-3xl mx-auto mb-16">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full glass-card border border-purple-500/30 text-xs font-bold text-purple-400 mb-3 tracking-widest uppercase">
-            <Github className="w-4 h-4" />
+    <section
+      id="github"
+      aria-labelledby="github-heading"
+      className="py-20 border-t-2 text-left"
+      style={{ borderColor: 'var(--border)' }}
+    >
+      <Reveal>
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
+        <div>
+          <span
+            className="font-mono-code text-xs font-medium uppercase"
+            style={{ color: 'var(--secondary)' }}
+          >
+            05 / OPEN SOURCE
+          </span>
+          <h2 id="github-heading" className="font-display font-bold text-4xl mt-2">
             Live GitHub Ecosystem
-          </div>
-          <h2 className="text-3xl sm:text-5xl font-extrabold text-white tracking-tight">
-            Open Source & <span className="text-purple-400 font-serif-accent">Contributions</span>
           </h2>
         </div>
 
-        {/* Profile Card & Key Metrics */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 mb-12">
-          {/* Left Column: Live GitHub Profile Card */}
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="lg:col-span-4 p-8 rounded-3xl glass-card border border-white/15 text-left flex flex-col justify-between"
+        <a
+          href={PERSONAL_INFO.contact.github}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border-2 font-mono-code text-xs font-semibold transition-transform hover:-translate-y-0.5 self-start sm:self-auto"
+          style={{ borderColor: 'var(--border)', backgroundColor: 'var(--surface)' }}
+        >
+          <Github className="w-4 h-4" aria-hidden="true" />
+          <span>@{profile?.login || 'Kiruthikeyan-S'} ({profile?.public_repos ?? 35} Repos)</span>
+          <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+        </a>
+      </div>
+      </Reveal>
+
+      {error && (
+        <div
+          className="card-3d rounded-2xl p-5 mb-8 flex flex-wrap items-center justify-between gap-4"
+          role="status"
+        >
+          <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
+            {error}
+          </p>
+          <button
+            type="button"
+            onClick={fetchGitHubData}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-white cursor-pointer"
+            style={{ backgroundColor: 'var(--primary)' }}
           >
-            <div>
-              <div className="flex items-center gap-4 mb-6">
-                <img
-                  src={profile?.avatar_url || '/profile.jpg'}
-                  alt="Kiruthikeyan S GitHub Avatar"
-                  className="w-16 h-16 rounded-2xl border-2 border-purple-400/50 shadow-lg"
-                />
-                <div>
-                  <h3 className="text-xl font-bold text-white">{profile?.name || 'KIRUTHIKEYAN S'}</h3>
-                  <a
-                    href={profile?.html_url || 'https://github.com/Kiruthikeyan-S'}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-xs text-purple-400 hover:underline font-mono-code inline-flex items-center gap-1"
-                  >
-                    @{profile?.login || 'Kiruthikeyan-S'}
-                    <ExternalLink className="w-3 h-3" />
-                  </a>
-                </div>
-              </div>
-
-              <p className="text-xs text-slate-300 leading-relaxed mb-6">
-                {profile?.bio || 'Building Intelligent AI Solutions and Modern Digital Experiences.'}
-              </p>
-
-              {/* GitHub Metrics Grid */}
-              <div className="grid grid-cols-3 gap-3 text-center pt-4 border-t border-white/10">
-                <div className="p-3 rounded-2xl glass-card">
-                  <div className="text-lg font-bold text-white font-mono-code">
-                    {profile?.public_repos || '25+'}
-                  </div>
-                  <div className="text-[10px] text-slate-400 font-semibold uppercase">Repos</div>
-                </div>
-                <div className="p-3 rounded-2xl glass-card">
-                  <div className="text-lg font-bold text-cyan-400 font-mono-code">
-                    {profile?.followers || '15+'}
-                  </div>
-                  <div className="text-[10px] text-slate-400 font-semibold uppercase">Followers</div>
-                </div>
-                <div className="p-3 rounded-2xl glass-card">
-                  <div className="text-lg font-bold text-amber-400 font-mono-code">
-                    {profile?.following || '10+'}
-                  </div>
-                  <div className="text-[10px] text-slate-400 font-semibold uppercase">Following</div>
-                </div>
-              </div>
-            </div>
-
-            <a
-              href="https://github.com/Kiruthikeyan-S"
-              target="_blank"
-              rel="noreferrer"
-              className="mt-6 w-full py-3 rounded-xl font-bold text-xs bg-gradient-to-r from-purple-500 to-indigo-600 hover:from-purple-400 hover:to-indigo-500 text-white flex items-center justify-center gap-2 shadow-lg shadow-purple-500/25 transition-all"
-            >
-              <Github className="w-4 h-4" />
-              Visit Full GitHub Profile
-            </a>
-          </motion.div>
-
-          {/* Right Column: Live Contribution Activity Visual Heatmap */}
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ delay: 0.1 }}
-            className="lg:col-span-8 p-8 rounded-3xl glass-card border border-white/15 text-left flex flex-col justify-between"
-          >
-            <div>
-              <div className="flex items-center justify-between mb-6">
-                <div className="flex items-center gap-2 text-purple-400 font-bold text-xs uppercase tracking-wider">
-                  <Activity className="w-4 h-4" />
-                  GitHub Contribution Activity Graph
-                </div>
-                <span className="px-3 py-1 rounded-full glass-card text-[11px] font-mono-code text-emerald-400 border border-emerald-400/30">
-                  ● Live Data
-                </span>
-              </div>
-
-              {/* GitHub Activity Embed Image */}
-              <div className="rounded-2xl overflow-hidden border border-white/10 bg-[#090b10] p-4 flex items-center justify-center">
-                <img
-                  src="https://ghchart.rshah.org/06b6d4/Kiruthikeyan-S"
-                  alt="Kiruthikeyan S GitHub Contributions Heatmap"
-                  className="w-full h-auto filter invert-0 contrast-125"
-                  onError={(e) => {
-                    const target = e.target as HTMLImageElement;
-                    target.style.display = 'none';
-                  }}
-                />
-              </div>
-
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-6">
-                <div className="p-4 rounded-2xl glass-card border border-white/10">
-                  <div className="text-xs text-slate-400 font-medium">Primary Tech</div>
-                  <div className="text-sm font-bold text-cyan-400 mt-1 flex items-center gap-1">
-                    <Code2 className="w-4 h-4" /> Python / JS
-                  </div>
-                </div>
-                <div className="p-4 rounded-2xl glass-card border border-white/10">
-                  <div className="text-xs text-slate-400 font-medium">Commit Frequency</div>
-                  <div className="text-sm font-bold text-emerald-400 mt-1">Daily Active</div>
-                </div>
-                <div className="p-4 rounded-2xl glass-card border border-white/10">
-                  <div className="text-xs text-slate-400 font-medium">AI & ML Repos</div>
-                  <div className="text-sm font-bold text-amber-400 mt-1">12+ Projects</div>
-                </div>
-                <div className="p-4 rounded-2xl glass-card border border-white/10">
-                  <div className="text-xs text-slate-400 font-medium">License</div>
-                  <div className="text-sm font-bold text-purple-400 mt-1">MIT Open Source</div>
-                </div>
-              </div>
-            </div>
-          </motion.div>
+            <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Retry</span>
+          </button>
         </div>
+      )}
 
-        {/* Live Top Repositories Grid */}
-        <h3 className="text-xl font-bold text-white text-left mb-6 flex items-center gap-2">
-          <BookOpen className="w-5 h-5 text-purple-400" />
-          Featured Open Source Repositories
-        </h3>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {loading ? (
-            Array.from({ length: 6 }).map((_, i) => (
-              <div key={i} className="h-44 rounded-3xl glass-card animate-pulse" />
-            ))
-          ) : (
-            repos.map((repo) => (
-              <motion.div
-                key={repo.id}
-                initial={{ opacity: 0, scale: 0.95 }}
-                whileInView={{ opacity: 1, scale: 1 }}
-                viewport={{ once: true }}
-                className="p-6 rounded-3xl glass-card glass-card-hover border border-white/10 text-left flex flex-col justify-between"
+      {loading ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <div key={i} className="card-3d rounded-2xl p-6 h-40 animate-pulse" />
+          ))}
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7">
+          {repos.map((repo, idx) => (
+            <RevealCard key={repo.id} delay={(idx % 3) * 0.07} className="h-full">
+              <article
+                className="card-3d rounded-2xl p-6 flex flex-col justify-between gap-4 h-full"
               >
-                <div>
-                  <div className="flex items-center justify-between gap-2 mb-2">
-                    <h4 className="text-lg font-bold text-white truncate group-hover:text-purple-300">
-                      {repo.name}
-                    </h4>
+              <div>
+                <div className="flex items-start justify-between gap-2 mb-2">
+                  <h3 className="font-display font-bold text-lg break-words">
                     <a
                       href={repo.html_url}
                       target="_blank"
-                      rel="noreferrer"
-                      className="p-1.5 rounded-lg glass-card text-slate-400 hover:text-white"
+                      rel="noopener noreferrer"
+                      className="hover:underline"
                     >
-                      <ExternalLink className="w-4 h-4" />
+                      {repo.name}
                     </a>
-                  </div>
-                  <p className="text-slate-300 text-xs line-clamp-2 leading-relaxed mb-4">
-                    {repo.description || 'Public GitHub repository built by Kiruthikeyan S.'}
-                  </p>
+                  </h3>
+                  <a
+                    href={repo.html_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`Open ${repo.name} on GitHub`}
+                    className="p-1.5 rounded-lg border shrink-0"
+                    style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg)' }}
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                  </a>
                 </div>
+                <p className="text-xs leading-relaxed line-clamp-2" style={{ color: 'var(--text-muted)' }}>
+                  {repo.description || 'Public GitHub repository by Kiruthikeyan S.'}
+                </p>
+              </div>
 
-                <div className="flex items-center justify-between text-xs font-semibold text-slate-400 pt-4 border-t border-white/10">
-                  <span className="text-cyan-400 font-mono-code">
-                    {repo.language || 'Python'}
+              <div
+                className="flex items-center justify-between text-xs font-mono-code pt-3 border-t-2"
+                style={{ borderColor: 'var(--border)' }}
+              >
+                <span className="font-semibold" style={{ color: 'var(--primary)' }}>
+                  {repo.language || 'Repository'}
+                </span>
+                <div className="flex items-center gap-3" style={{ color: 'var(--text-muted)' }}>
+                  <span className="inline-flex items-center gap-1">
+                    <Star className="w-3.5 h-3.5" aria-hidden="true" />
+                    {repo.stargazers_count ?? 0}
                   </span>
-                  <div className="flex items-center gap-3">
-                    <span className="flex items-center gap-1 text-amber-400">
-                      <Star className="w-3.5 h-3.5" />
-                      {repo.stargazers_count}
-                    </span>
-                    <span className="flex items-center gap-1 text-slate-300">
-                      <GitFork className="w-3.5 h-3.5" />
-                      {repo.forks_count}
-                    </span>
-                  </div>
+                  <span className="inline-flex items-center gap-1">
+                    <GitFork className="w-3.5 h-3.5" aria-hidden="true" />
+                    {repo.forks_count ?? 0}
+                  </span>
                 </div>
-              </motion.div>
-            ))
-          )}
+              </div>
+              </article>
+            </RevealCard>
+          ))}
         </div>
-      </div>
+      )}
     </section>
   );
 };

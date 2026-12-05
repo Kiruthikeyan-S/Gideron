@@ -1,210 +1,302 @@
-import React, { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { FolderGit2, Github, ExternalLink, BookOpen, X, Search, CheckCircle2, Layers } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
+import { X, Github, ExternalLink, BookOpen } from 'lucide-react';
 import { FEATURED_PROJECTS } from '../data/portfolioData';
 import type { Project } from '../data/portfolioData';
+import { Reveal, RevealCard } from './Reveal';
+import { StackingPanel } from './StackingPanel';
+
+const CATEGORIES = ['All', 'Mobile App', 'Full-Stack Web', 'Computer Vision', 'AI / ML', 'Data Analytics'];
 
 export const Projects: React.FC = () => {
-  const [selectedCaseStudy, setSelectedCaseStudy] = useState<Project | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
-  const [searchQuery, setSearchQuery] = useState<string>('');
+  const [selectedProject, setSelectedProject] = useState<Project | null>(null);
 
-  const categories = ['All', 'Computer Vision', 'AI / ML', 'Full-Stack Web', 'Data Analytics'];
+  const filteredProjects =
+    selectedCategory === 'All'
+      ? FEATURED_PROJECTS
+      : FEATURED_PROJECTS.filter((p) => p.category === selectedCategory);
 
-  const filteredProjects = FEATURED_PROJECTS.filter((proj) => {
-    const matchesCategory = selectedCategory === 'All' || proj.category === selectedCategory;
-    const matchesSearch =
-      proj.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      proj.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      proj.tags.some((t) => t.toLowerCase().includes(searchQuery.toLowerCase()));
-    return matchesCategory && matchesSearch;
-  });
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && selectedProject) {
+        setSelectedProject(null);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [selectedProject]);
+
+  const getAccentByIndex = (idx: number) => {
+    const colors = ['var(--primary)', 'var(--secondary)', 'var(--coral)'];
+    return colors[idx % colors.length];
+  };
 
   return (
-    <section id="projects" className="py-24 relative overflow-hidden bg-noise">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-        {/* Section Header */}
-        <div className="text-center max-w-3xl mx-auto mb-12">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full glass-card border border-cyan-500/30 text-xs font-bold text-cyan-400 mb-3 tracking-widest uppercase">
-            <FolderGit2 className="w-4 h-4" />
-            Software Portfolio
-          </div>
-          <h2 className="text-3xl sm:text-5xl font-extrabold text-white tracking-tight">
-            Featured <span className="text-cyan-400 font-serif-accent">Projects</span>
-          </h2>
-        </div>
-
-        {/* Search Bar & Category Filters */}
-        <div className="max-w-4xl mx-auto mb-12 flex flex-col md:flex-row items-center justify-between gap-4">
-          {/* Search Input */}
-          <div className="relative w-full md:w-80">
-            <Search className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              placeholder="Search projects or tech stack..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-11 pr-4 py-2.5 rounded-xl glass-card border border-white/15 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-cyan-400 transition-all"
-            />
-          </div>
-
-          {/* Category Filter Pills */}
-          <div className="flex flex-wrap items-center justify-center gap-2">
-            {categories.map((cat) => (
-              <button
-                key={cat}
-                onClick={() => setSelectedCategory(cat)}
-                className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                  selectedCategory === cat
-                    ? 'bg-cyan-500 text-black shadow-lg shadow-cyan-500/30'
-                    : 'glass-card text-slate-300 hover:text-white hover:border-cyan-400/40'
-                }`}
+    <>
+      <StackingPanel
+        id="projects"
+        ariaLabelledBy="projects-heading"
+        zIndex={20}
+        backgroundColor="var(--surface)"
+        className="text-left"
+      >
+        <Reveal>
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
+            <div>
+              <span
+                className="font-mono-code text-xs font-medium uppercase"
+                style={{ color: 'var(--primary)' }}
               >
-                {cat}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Project Cards Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {filteredProjects.map((project, idx) => (
-            <motion.div
-              key={project.id}
-              initial={{ opacity: 0, y: 30 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.5, delay: idx * 0.05 }}
-              className="group rounded-3xl glass-card glass-card-hover border border-white/15 overflow-hidden flex flex-col justify-between text-left"
-            >
-              {/* Image Showcase */}
-              <div className="relative h-56 overflow-hidden bg-[#090b10]">
-                <img
-                  src={project.image}
-                  alt={project.title}
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 opacity-90 group-hover:opacity-100"
-                  onError={(e) => {
-                    const target = e.target as HTMLImageElement;
-                    target.src = 'https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=800&q=80';
-                  }}
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#090b10] via-transparent to-transparent" />
-
-                <div className="absolute top-4 left-4 px-3 py-1 rounded-full glass-card text-[11px] font-bold text-cyan-300 border border-cyan-400/40 backdrop-blur-md">
-                  {project.category}
-                </div>
-              </div>
-
-              {/* Card Body */}
-              <div className="p-6 flex-1 flex flex-col justify-between">
-                <div>
-                  <h3 className="text-xl font-bold text-white mb-2 group-hover:text-cyan-300 transition-colors">
-                    {project.title}
-                  </h3>
-                  <p className="text-slate-300 text-xs leading-relaxed mb-4 line-clamp-3">
-                    {project.description}
-                  </p>
-
-                  {/* Tech Badges */}
-                  <div className="flex flex-wrap gap-1.5 mb-6">
-                    {project.tags.map((tag) => (
-                      <span
-                        key={tag}
-                        className="px-2.5 py-0.5 rounded-md glass-card text-[11px] font-mono-code font-semibold text-cyan-400 border border-cyan-500/20"
-                      >
-                        {tag}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Buttons */}
-                <div className="flex items-center gap-2 pt-4 border-t border-white/10">
-                  <a
-                    href={project.github}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="flex-1 py-2 px-3 rounded-xl glass-card text-xs font-bold text-slate-200 hover:text-white flex items-center justify-center gap-1.5 transition-all"
-                  >
-                    <Github className="w-3.5 h-3.5" />
-                    GitHub
-                  </a>
-
-                  <button
-                    onClick={() => setSelectedCaseStudy(project)}
-                    className="flex-1 py-2 px-3 rounded-xl glass-card text-xs font-bold text-amber-400 border border-amber-400/30 hover:bg-amber-400/10 flex items-center justify-center gap-1.5 transition-all"
-                  >
-                    <BookOpen className="w-3.5 h-3.5" />
-                    Details
-                  </button>
-                </div>
-              </div>
-            </motion.div>
-          ))}
-        </div>
-      </div>
-
-      {/* Case Study Modal */}
-      <AnimatePresence>
-        {selectedCaseStudy && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.95 }}
-              className="relative w-full max-w-3xl max-h-[85vh] overflow-y-auto glass-card border border-cyan-500/40 rounded-3xl p-6 sm:p-8 text-left shadow-2xl"
-            >
-              <button
-                onClick={() => setSelectedCaseStudy(null)}
-                className="absolute top-6 right-6 p-2 rounded-full glass-card text-slate-400 hover:text-white"
-              >
-                <X className="w-5 h-5" />
-              </button>
-
-              <div className="flex items-center gap-2 text-cyan-400 text-xs font-bold uppercase tracking-wider mb-2">
-                <Layers className="w-4 h-4" />
-                Technical Overview
-              </div>
-
-              <h2 className="text-2xl sm:text-3xl font-extrabold text-white mb-4">
-                {selectedCaseStudy.title}
+                02 / FEATURED PROJECTS
+              </span>
+              <h2 id="projects-heading" className="font-display font-bold text-4xl mt-2">
+                Dynamic Project Showcase
               </h2>
+            </div>
+
+            {/* Category Filter Buttons */}
+            <div role="tablist" aria-label="Filter projects" className="flex flex-wrap gap-2">
+              {CATEGORIES.map((cat) => {
+                const active = selectedCategory === cat;
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setSelectedCategory(cat)}
+                    className="px-3.5 py-2 rounded-xl border-2 text-xs font-semibold transition-transform hover:-translate-y-0.5 cursor-pointer"
+                    style={{
+                      borderColor: active ? 'var(--primary)' : 'var(--border)',
+                      backgroundColor: active ? 'var(--primary)' : 'var(--bg)',
+                      color: active ? '#ffffff' : 'var(--text)',
+                    }}
+                  >
+                    {cat}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </Reveal>
+
+        {/* Creative 3D Project Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+          {filteredProjects.map((project, idx) => {
+            const isLead = selectedCategory === 'All' && idx === 0;
+            const indexStr = String(idx + 1).padStart(2, '0');
+            const accent = getAccentByIndex(idx);
+
+            return (
+              <RevealCard
+                key={project.id}
+                delay={(idx % 3) * 0.07}
+                className={`h-full ${isLead ? 'lg:col-span-2' : ''}`}
+              >
+                <article className="card-3d rounded-2xl overflow-hidden flex flex-col justify-between h-full">
+                  <div>
+                    <img
+                      src={project.image}
+                      alt={`${project.title} preview`}
+                      loading="lazy"
+                      className={`w-full object-cover border-b-2 ${isLead ? 'h-64' : 'h-56'}`}
+                      style={{ borderColor: 'var(--border)' }}
+                    />
+
+                    <div className="p-6 flex flex-col gap-3">
+                      <span className="font-mono-code text-xs font-medium" style={{ color: accent }}>
+                        {indexStr} · {project.badgeLabel || project.category.toUpperCase()}
+                      </span>
+
+                      <h3 className="font-display font-bold text-2xl">{project.title}</h3>
+
+                      <p className="text-sm leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+                        {project.description}
+                      </p>
+
+                      <div className="flex flex-wrap gap-1.5 pt-1">
+                        {project.tags.slice(0, 5).map((tag) => (
+                          <span
+                            key={tag}
+                            className="px-2.5 py-0.5 rounded-md border text-[11px] font-mono-code font-medium"
+                            style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg)' }}
+                          >
+                            {tag}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div
+                    className="px-6 pb-6 pt-3 flex flex-wrap items-center gap-4 border-t-2"
+                    style={{ borderColor: 'var(--border)' }}
+                  >
+                    <a
+                      href={project.github}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-mono-code text-xs font-semibold hover:underline inline-flex items-center gap-1"
+                      style={{ color: 'var(--primary)' }}
+                    >
+                      <span>GitHub Repository ↗</span>
+                    </a>
+
+                    {project.playStore && (
+                      <a
+                        href={project.playStore}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="font-mono-code text-xs font-semibold hover:underline inline-flex items-center gap-1"
+                        style={{ color: 'var(--coral)' }}
+                      >
+                        <span>Google Play ↗</span>
+                      </a>
+                    )}
+
+                    {project.demo && project.demo !== project.github && (
+                      <a
+                        href={project.demo}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="font-mono-code text-xs font-semibold hover:underline inline-flex items-center gap-1"
+                        style={{ color: 'var(--secondary)' }}
+                      >
+                        <span>Live Website ↗</span>
+                      </a>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => setSelectedProject(project)}
+                      className="ml-auto inline-flex items-center gap-1 font-mono-code text-xs font-semibold hover:underline cursor-pointer"
+                      style={{ color: 'var(--coral)' }}
+                    >
+                      <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Details</span>
+                    </button>
+                  </div>
+                </article>
+              </RevealCard>
+            );
+          })}
+        </div>
+      </StackingPanel>
+
+      {/* Portal-rendered Modal so it sits above all sticky layers */}
+      {selectedProject &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="project-modal-title"
+            className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs"
+            onClick={() => setSelectedProject(null)}
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="card-3d relative w-full max-w-2xl max-h-[88vh] overflow-y-auto rounded-2xl p-6 sm:p-8 text-left"
+            >
+              <button
+                type="button"
+                onClick={() => setSelectedProject(null)}
+                aria-label="Close project details"
+                className="absolute top-5 right-5 w-9 h-9 rounded-xl border-2 flex items-center justify-center cursor-pointer"
+                style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg)' }}
+              >
+                <X className="w-4 h-4" />
+              </button>
+
+              <span
+                className="font-mono-code text-xs font-bold uppercase"
+                style={{ color: 'var(--primary)' }}
+              >
+                {selectedProject.category}
+              </span>
+              <h3 id="project-modal-title" className="font-display font-bold text-2xl sm:text-3xl mt-1 mb-4 pr-10">
+                {selectedProject.title}
+              </h3>
 
               <img
-                src={selectedCaseStudy.image}
-                alt={selectedCaseStudy.title}
-                className="w-full h-64 object-cover rounded-2xl mb-6 border border-white/10"
+                src={selectedProject.image}
+                alt={selectedProject.title}
+                className="w-full h-56 object-cover rounded-xl border-2 mb-5"
+                style={{ borderColor: 'var(--border)' }}
               />
 
-              <h4 className="text-lg font-bold text-white mb-2">Architecture & Features</h4>
-              <p className="text-slate-300 text-sm leading-relaxed mb-6">
-                {selectedCaseStudy.fullDetails || selectedCaseStudy.description}
+              <p className="text-sm leading-relaxed mb-4" style={{ color: 'var(--text-muted)' }}>
+                {selectedProject.description}
               </p>
+              {selectedProject.fullDetails && (
+                <p className="text-sm leading-relaxed mb-5" style={{ color: 'var(--text)' }}>
+                  {selectedProject.fullDetails}
+                </p>
+              )}
 
-              <div className="flex flex-wrap gap-3 mb-6">
-                <a
-                  href={selectedCaseStudy.github}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="px-6 py-2.5 rounded-xl font-bold text-xs bg-cyan-500 text-black flex items-center gap-2"
-                >
-                  <Github className="w-4 h-4" />
-                  View GitHub Repository
-                </a>
+              <div className="flex flex-wrap gap-2 mb-6">
+                {selectedProject.tags.map((tag) => (
+                  <span
+                    key={tag}
+                    className="px-2.5 py-1 rounded-lg border-2 font-mono-code text-xs font-medium"
+                    style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg)' }}
+                  >
+                    {tag}
+                  </span>
+                ))}
               </div>
 
-              <div className="flex justify-end border-t border-white/10 pt-4">
-                <button
-                  onClick={() => setSelectedCaseStudy(null)}
-                  className="px-6 py-2 rounded-xl glass-card text-xs font-bold text-slate-300 hover:text-white"
+              <div className="flex flex-wrap items-center gap-3 pt-4 border-t-2" style={{ borderColor: 'var(--border)' }}>
+                <a
+                  href={selectedProject.github}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-xs text-white"
+                  style={{ backgroundColor: 'var(--primary)' }}
                 >
-                  Close Modal
+                  <Github className="w-4 h-4" aria-hidden="true" />
+                  <span>View GitHub Repository</span>
+                </a>
+
+                {selectedProject.playStore && (
+                  <a
+                    href={selectedProject.playStore}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-xs text-white"
+                    style={{ backgroundColor: 'var(--coral)' }}
+                  >
+                    <ExternalLink className="w-4 h-4" aria-hidden="true" />
+                    <span>Google Play Store</span>
+                  </a>
+                )}
+
+                {selectedProject.demo && selectedProject.demo !== selectedProject.github && (
+                  <a
+                    href={selectedProject.demo}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-xs border-2"
+                    style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg)' }}
+                  >
+                    <ExternalLink className="w-4 h-4" aria-hidden="true" />
+                    <span>Open Live Demo</span>
+                  </a>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => setSelectedProject(null)}
+                  className="ml-auto px-4 py-2.5 rounded-xl font-semibold text-xs border-2 cursor-pointer"
+                  style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg)' }}
+                >
+                  Close
                 </button>
               </div>
-            </motion.div>
-          </div>
+            </div>
+          </div>,
+          document.body
         )}
-      </AnimatePresence>
-    </section>
+    </>
   );
 };

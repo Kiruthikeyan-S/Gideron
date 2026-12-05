@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { motion } from 'framer-motion';
-import { Mail, Phone, MapPin, Linkedin, Github, Send, CheckCircle2, MessageSquare } from 'lucide-react';
-import confetti from 'canvas-confetti';
+import { Send, CheckCircle2, Mail, Phone, MapPin } from 'lucide-react';
 import { PERSONAL_INFO } from '../data/portfolioData';
+import { RevealCard } from './Reveal';
+import { StackingPanel } from './StackingPanel';
 
 export const Contact: React.FC = () => {
   const [formData, setFormData] = useState({
@@ -11,16 +11,30 @@ export const Contact: React.FC = () => {
     subject: '',
     message: '',
   });
+  const [status, setStatus] = useState<'idle' | 'submitting' | 'success' | 'fallback'>('idle');
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const [submitted, setSubmitted] = useState(false);
-  const [loading, setLoading] = useState(false);
+  const buildMailtoUrl = () => {
+    const subject = encodeURIComponent(
+      formData.subject.trim() || `Portfolio Inquiry from ${formData.name.trim() || 'Visitor'}`
+    );
+    const body = encodeURIComponent(
+      `Name: ${formData.name.trim()}\nEmail: ${formData.email.trim()}\n\n${formData.message.trim()}`
+    );
+    return `mailto:${PERSONAL_INFO.contact.email}?subject=${subject}&body=${body}`;
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setLoading(true);
+    if (!formData.name.trim() || !formData.email.trim() || !formData.message.trim()) {
+      setErrorMsg('Please fill out your name, email, and message.');
+      return;
+    }
+
+    setErrorMsg(null);
+    setStatus('submitting');
 
     try {
-      // Send form data via Web3Forms API directly to kiruthikeyangiri@gmail.com
       const response = await fetch('https://api.web3forms.com/submit', {
         method: 'POST',
         headers: {
@@ -29,250 +43,194 @@ export const Contact: React.FC = () => {
         },
         body: JSON.stringify({
           access_key: '9660fd8a-0f7d-4f9a-91a2-aa6b4ce3e142',
-          name: formData.name,
-          email: formData.email,
-          subject: formData.subject,
-          message: formData.message,
+          name: formData.name.trim(),
+          email: formData.email.trim(),
+          subject: formData.subject.trim() || 'Portfolio Inquiry',
+          message: formData.message.trim(),
         }),
       });
-
-      console.log('Form submission status:', response.status);
-    } catch (err) {
-      console.warn('API submission fallback, opening mail client:', err);
-    } finally {
-      setLoading(false);
-      setSubmitted(true);
-
-      // Trigger Confetti Celebration
-      confetti({
-        particleCount: 120,
-        spread: 80,
-        origin: { y: 0.6 },
-      });
-
-      // Reset form after 5 seconds
-      setTimeout(() => {
-        setSubmitted(false);
+      const data = await response.json().catch(() => null);
+      if (response.ok && data?.success) {
+        setStatus('success');
         setFormData({ name: '', email: '', subject: '', message: '' });
-      }, 5000);
+      } else {
+        setStatus('fallback');
+      }
+    } catch {
+      setStatus('fallback');
     }
   };
 
   return (
-    <section id="contact" className="py-24 relative overflow-hidden bg-noise">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-        {/* Section Header */}
-        <div className="text-center max-w-3xl mx-auto mb-16">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full glass-card border border-cyan-500/30 text-xs font-bold text-cyan-400 mb-3 tracking-widest uppercase">
-            <MessageSquare className="w-4 h-4" />
-            Let's Collaborate
-          </div>
-          <h2 className="text-3xl sm:text-5xl font-extrabold text-white tracking-tight">
-            Get In <span className="text-cyan-400 font-serif-accent">Touch</span>
-          </h2>
-        </div>
-
-        {/* Contact Info & Form Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 text-left">
-          {/* Left Column: Direct Contact Info Cards */}
-          <motion.div
-            initial={{ opacity: 0, x: -30 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.6 }}
-            className="lg:col-span-5 flex flex-col justify-between space-y-6"
-          >
-            <div>
-              <h3 className="text-2xl font-bold text-white mb-4">
-                Contact Information
-              </h3>
-              <p className="text-slate-300 text-sm leading-relaxed mb-8">
-                Feel free to send a message or connect directly via phone, email, LinkedIn, or GitHub.
+    <StackingPanel
+      id="contact"
+      ariaLabelledBy="contact-heading"
+      zIndex={60}
+      backgroundColor="var(--surface-alt)"
+      className="text-left"
+    >
+      {/* Banner Card */}
+      <RevealCard>
+        <div className="card-3d rounded-3xl p-8 md:p-12 flex flex-col md:flex-row items-start md:items-center justify-between gap-8 mb-8">
+          <div className="flex flex-col gap-3 max-w-xl">
+            <span
+              className="font-mono-code text-xs font-bold uppercase"
+              style={{ color: 'var(--primary)' }}
+            >
+              06 / CONTACT
+            </span>
+            <h2 id="contact-heading" className="font-display font-bold text-3xl md:text-4xl">
+              Available for professional opportunities.
+            </h2>
+            <div className="flex flex-col gap-1.5 text-sm pt-1" style={{ color: 'var(--text-muted)' }}>
+              <p className="inline-flex items-center gap-2">
+                <Mail className="w-4 h-4" style={{ color: 'var(--primary)' }} aria-hidden="true" />
+                <span>
+                  Email: <strong style={{ color: 'var(--text)' }}>{PERSONAL_INFO.contact.email}</strong>
+                </span>
+              </p>
+              <p className="inline-flex items-center gap-2">
+                <Phone className="w-4 h-4" style={{ color: 'var(--secondary)' }} aria-hidden="true" />
+                <span>
+                  Phone: <strong style={{ color: 'var(--text)' }}>+91 {PERSONAL_INFO.contact.phone}</strong>
+                </span>
+              </p>
+              <p className="inline-flex items-center gap-2">
+                <MapPin className="w-4 h-4" style={{ color: 'var(--coral)' }} aria-hidden="true" />
+                <span>
+                  Location: <strong style={{ color: 'var(--text)' }}>{PERSONAL_INFO.contact.location}</strong>
+                </span>
               </p>
             </div>
+          </div>
 
-            <div className="space-y-4">
-              {/* Email Card */}
-              <a
-                href={`mailto:${PERSONAL_INFO.contact.email}`}
-                className="p-5 rounded-2xl glass-card glass-card-hover border border-white/10 flex items-center gap-4 group"
-              >
-                <div className="p-3 rounded-xl bg-cyan-500/20 text-cyan-400 border border-cyan-500/30">
-                  <Mail className="w-6 h-6" />
-                </div>
-                <div>
-                  <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider">Email Address</h4>
-                  <p className="text-sm font-semibold text-white group-hover:text-cyan-300 transition-colors">
-                    {PERSONAL_INFO.contact.email}
-                  </p>
-                </div>
-              </a>
-
-              {/* Phone Card */}
-              <a
-                href={`tel:${PERSONAL_INFO.contact.phone}`}
-                className="p-5 rounded-2xl glass-card glass-card-hover border border-white/10 flex items-center gap-4 group"
-              >
-                <div className="p-3 rounded-xl bg-purple-500/20 text-purple-400 border border-purple-500/30">
-                  <Phone className="w-6 h-6" />
-                </div>
-                <div>
-                  <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider">Phone / Mobile</h4>
-                  <p className="text-sm font-semibold text-white group-hover:text-purple-300 transition-colors">
-                    +91 {PERSONAL_INFO.contact.phone}
-                  </p>
-                </div>
-              </a>
-
-              {/* Location Card */}
-              <div className="p-5 rounded-2xl glass-card border border-white/10 flex items-center gap-4">
-                <div className="p-3 rounded-xl bg-amber-500/20 text-amber-400 border border-amber-500/30">
-                  <MapPin className="w-6 h-6" />
-                </div>
-                <div>
-                  <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider">Location</h4>
-                  <p className="text-sm font-semibold text-white">
-                    {PERSONAL_INFO.contact.location}
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            {/* Social Channels */}
-            <div className="pt-6 border-t border-white/10">
-              <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-4">
-                Social Networks
-              </h4>
-              <div className="flex items-center gap-3">
-                <a
-                  href={PERSONAL_INFO.contact.linkedin}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="flex-1 py-3 px-4 rounded-xl glass-card text-xs font-bold text-slate-200 hover:text-cyan-400 hover:border-cyan-400/50 flex items-center justify-center gap-2 transition-all"
-                >
-                  <Linkedin className="w-4 h-4 text-cyan-400" />
-                  LinkedIn
-                </a>
-
-                <a
-                  href={PERSONAL_INFO.contact.github}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="flex-1 py-3 px-4 rounded-xl glass-card text-xs font-bold text-slate-200 hover:text-white hover:border-white/50 flex items-center justify-center gap-2 transition-all"
-                >
-                  <Github className="w-4 h-4" />
-                  GitHub
-                </a>
-              </div>
-            </div>
-          </motion.div>
-
-          {/* Right Column: Glassmorphism Contact Form */}
-          <motion.div
-            initial={{ opacity: 0, x: 30 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.6 }}
-            className="lg:col-span-7"
-          >
-            <div className="p-8 sm:p-10 rounded-3xl glass-card border border-white/15 shadow-2xl relative">
-              {submitted ? (
-                <div className="py-12 flex flex-col items-center justify-center text-center">
-                  <div className="w-16 h-16 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center mb-4 border border-emerald-500/40 animate-bounce">
-                    <CheckCircle2 className="w-8 h-8" />
-                  </div>
-                  <h3 className="text-2xl font-bold text-white mb-2">Message Sent Successfully!</h3>
-                  <p className="text-slate-300 text-sm max-w-md">
-                    Thank you for reaching out, Kiruthikeyan will review your message and reply as soon as possible.
-                  </p>
-                </div>
-              ) : (
-                <form onSubmit={handleSubmit} className="space-y-6">
-                  <h3 className="text-2xl font-bold text-white mb-6">Send Me a Message</h3>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                    {/* Name */}
-                    <div>
-                      <label className="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-2">
-                        Your Name *
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        placeholder="John Doe"
-                        value={formData.name}
-                        onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                        className="w-full px-4 py-3 rounded-xl glass-card border border-white/15 text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 text-sm transition-all"
-                      />
-                    </div>
-
-                    {/* Email */}
-                    <div>
-                      <label className="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-2">
-                        Your Email *
-                      </label>
-                      <input
-                        type="email"
-                        required
-                        placeholder="john@example.com"
-                        value={formData.email}
-                        onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                        className="w-full px-4 py-3 rounded-xl glass-card border border-white/15 text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 text-sm transition-all"
-                      />
-                    </div>
-                  </div>
-
-                  {/* Subject */}
-                  <div>
-                    <label className="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-2">
-                      Subject *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="Project Inquiry / Job Opportunity"
-                      value={formData.subject}
-                      onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
-                      className="w-full px-4 py-3 rounded-xl glass-card border border-white/15 text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 text-sm transition-all"
-                    />
-                  </div>
-
-                  {/* Message */}
-                  <div>
-                    <label className="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-2">
-                      Message *
-                    </label>
-                    <textarea
-                      rows={5}
-                      required
-                      placeholder="Write your message details here..."
-                      value={formData.message}
-                      onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-                      className="w-full px-4 py-3 rounded-xl glass-card border border-white/15 text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 text-sm transition-all resize-none"
-                    />
-                  </div>
-
-                  {/* Submit Button */}
-                  <button
-                    type="submit"
-                    disabled={loading}
-                    className="w-full py-4 rounded-xl font-extrabold text-sm bg-gradient-to-r from-cyan-500 via-teal-400 to-blue-500 text-black shadow-lg shadow-cyan-500/25 hover:shadow-cyan-500/40 hover:scale-[1.01] active:scale-[0.99] transition-all cursor-pointer flex items-center justify-center gap-2"
-                  >
-                    {loading ? (
-                      <span>Sending Message...</span>
-                    ) : (
-                      <>
-                        <Send className="w-4 h-4" />
-                        <span>Send Message</span>
-                      </>
-                    )}
-                  </button>
-                </form>
-              )}
-            </div>
-          </motion.div>
+          <div className="flex flex-wrap items-center gap-4">
+            <a
+              href={`mailto:${PERSONAL_INFO.contact.email}`}
+              className="px-6 py-3.5 rounded-xl font-semibold text-sm text-white transition-transform hover:-translate-y-0.5"
+              style={{ backgroundColor: 'var(--primary)' }}
+            >
+              Contact Me
+            </a>
+            <a
+              href={PERSONAL_INFO.contact.linkedin}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="px-5 py-3.5 rounded-xl font-semibold text-sm border-2 transition-transform hover:-translate-y-0.5"
+              style={{ borderColor: 'var(--border)', backgroundColor: 'var(--surface)' }}
+            >
+              LinkedIn ↗
+            </a>
+            <a
+              href={PERSONAL_INFO.contact.github}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="px-5 py-3.5 rounded-xl font-semibold text-sm border-2 transition-transform hover:-translate-y-0.5"
+              style={{ borderColor: 'var(--border)', backgroundColor: 'var(--surface)' }}
+            >
+              GitHub ↗
+            </a>
+          </div>
         </div>
-      </div>
-    </section>
+      </RevealCard>
+
+      {/* Interactive Message Form */}
+      <RevealCard delay={0.1}>
+        <div className="card-3d rounded-3xl p-8">
+          {status === 'success' ? (
+            <div className="py-8 text-center flex flex-col items-center gap-3">
+              <CheckCircle2 className="w-10 h-10" style={{ color: 'var(--primary)' }} aria-hidden="true" />
+              <h3 className="font-display font-bold text-2xl">Message Sent Successfully</h3>
+              <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
+                Thank you for reaching out. I will get back to you soon.
+              </p>
+              <button
+                type="button"
+                onClick={() => setStatus('idle')}
+                className="mt-2 px-5 py-2.5 rounded-xl text-xs font-semibold text-white cursor-pointer"
+                style={{ backgroundColor: 'var(--primary)' }}
+              >
+                Send Another Message
+              </button>
+            </div>
+          ) : (
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <h3 className="font-display font-bold text-xl mb-2">Send a Direct Message</h3>
+
+              {errorMsg && (
+                <p className="text-xs font-semibold" style={{ color: 'var(--coral)' }}>
+                  {errorMsg}
+                </p>
+              )}
+
+              {status === 'fallback' && (
+                <div
+                  className="p-4 rounded-xl border-2 flex flex-wrap items-center justify-between gap-3"
+                  style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg)' }}
+                >
+                  <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                    Form delivery could not complete directly. Open your email client with the message pre-filled:
+                  </p>
+                  <a
+                    href={buildMailtoUrl()}
+                    className="px-4 py-2 rounded-xl text-xs font-semibold text-white"
+                    style={{ backgroundColor: 'var(--primary)' }}
+                  >
+                    Open Email Client ↗
+                  </a>
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <input
+                  type="text"
+                  placeholder="Your Name *"
+                  value={formData.name}
+                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                  className="w-full px-4 py-3 rounded-xl border-2 text-sm focus:outline-none"
+                  style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg)', color: 'var(--text)' }}
+                />
+                <input
+                  type="email"
+                  placeholder="Your Email *"
+                  value={formData.email}
+                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                  className="w-full px-4 py-3 rounded-xl border-2 text-sm focus:outline-none"
+                  style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg)', color: 'var(--text)' }}
+                />
+              </div>
+
+              <input
+                type="text"
+                placeholder="Subject"
+                value={formData.subject}
+                onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
+                className="w-full px-4 py-3 rounded-xl border-2 text-sm focus:outline-none"
+                style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg)', color: 'var(--text)' }}
+              />
+
+              <textarea
+                rows={4}
+                placeholder="Your Message *"
+                value={formData.message}
+                onChange={(e) => setFormData({ ...formData, message: e.target.value })}
+                className="w-full px-4 py-3 rounded-xl border-2 text-sm focus:outline-none resize-y"
+                style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg)', color: 'var(--text)' }}
+              />
+
+              <button
+                type="submit"
+                disabled={status === 'submitting'}
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-semibold text-sm text-white transition-transform hover:-translate-y-0.5 cursor-pointer disabled:opacity-60"
+                style={{ backgroundColor: 'var(--primary)' }}
+              >
+                <Send className="w-4 h-4" aria-hidden="true" />
+                <span>{status === 'submitting' ? 'Sending...' : 'Send Message'}</span>
+              </button>
+            </form>
+          )}
+        </div>
+      </RevealCard>
+    </StackingPanel>
   );
 };

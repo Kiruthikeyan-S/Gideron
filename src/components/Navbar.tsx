@@ -1,87 +1,96 @@
 import React, { useState, useEffect } from 'react';
-import { Sun, Moon, Download, Menu, X } from 'lucide-react';
-import { PERSONAL_INFO } from '../data/portfolioData';
-import { downloadResumePDF } from '../utils/generateResumePDF';
 
 interface NavbarProps {
   darkMode: boolean;
   setDarkMode: (val: boolean) => void;
 }
 
+const NAV_LINKS = [
+  { name: 'Home', href: '#home' },
+  { name: 'Projects', href: '#projects' },
+  { name: 'Skills', href: '#skills' },
+  { name: 'About', href: '#about' },
+  { name: 'Experience', href: '#experience' },
+  { name: 'Contact', href: '#contact' },
+];
+
 export const Navbar: React.FC<NavbarProps> = ({ darkMode, setDarkMode }) => {
-  const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeSection, setActiveSection] = useState('home');
 
-  const navLinks = [
-    { name: 'Home', href: '#home' },
-    { name: 'About', href: '#about' },
-    { name: 'Skills', href: '#skills' },
-    { name: 'Experience', href: '#experience' },
-    { name: 'Projects', href: '#projects' },
-    { name: 'Services', href: '#services' },
-    { name: 'Certificates', href: '#certifications' },
-    { name: 'Contact', href: '#contact' },
-  ];
-
   useEffect(() => {
     const handleScroll = () => {
-      setScrolled(window.scrollY > 40);
+      const scrollPosition = window.scrollY + 180;
+      let cumulativeTop = 0;
 
-      // ScrollSpy logic
-      const sections = navLinks.map((l) => l.href.substring(1));
-      const scrollPosition = window.scrollY + 200;
-
-      for (let i = sections.length - 1; i >= 0; i--) {
-        const el = document.getElementById(sections[i]);
-        if (el && el.offsetTop <= scrollPosition) {
-          setActiveSection(sections[i]);
+      for (let i = 0; i < NAV_LINKS.length; i++) {
+        const el = document.getElementById(NAV_LINKS[i].href.substring(1));
+        if (!el) continue;
+        const nextTop = cumulativeTop + el.offsetHeight;
+        if (scrollPosition >= cumulativeTop && scrollPosition < nextTop) {
+          setActiveSection(NAV_LINKS[i].href.substring(1));
           break;
         }
+        cumulativeTop = nextTop;
       }
     };
 
-    window.addEventListener('scroll', handleScroll);
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    handleScroll();
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
+  const scrollToSection = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
+    e.preventDefault();
+    const targetId = href.substring(1);
+    const index = NAV_LINKS.findIndex((l) => l.href.substring(1) === targetId);
+    if (index <= 0) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      setMobileMenuOpen(false);
+      return;
+    }
+
+    let top = 0;
+    for (let i = 0; i < index; i++) {
+      const prevEl = document.getElementById(NAV_LINKS[i].href.substring(1));
+      if (prevEl) top += prevEl.offsetHeight;
+    }
+    window.scrollTo({ top, behavior: 'smooth' });
+    setMobileMenuOpen(false);
+  };
+
   return (
     <header
-      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
-        scrolled
-          ? 'bg-[#090b10]/80 dark:bg-[#090b10]/85 light-mode:bg-white/80 backdrop-blur-xl border-b border-white/10 shadow-2xl py-3'
-          : 'bg-transparent py-5'
-      }`}
+      className="sticky top-0 z-[80] border-b-2"
+      style={{ backgroundColor: 'var(--bg)', borderColor: 'var(--border)' }}
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between">
-        {/* Logo */}
+      <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between gap-4">
         <a
           href="#home"
-          className="flex items-center gap-2 group cursor-pointer"
+          onClick={(e) => scrollToSection(e, '#home')}
+          className="font-display font-bold text-xl flex items-center gap-2"
         >
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-cyan-500 via-purple-500 to-amber-500 p-[2px] shadow-lg group-hover:scale-105 transition-transform">
-            <div className="w-full h-full bg-[#090b10] light-mode:bg-white rounded-[10px] flex items-center justify-center font-bold text-lg tracking-wider text-cyan-400">
-              KS
-            </div>
-          </div>
-          <span className="font-extrabold text-xl tracking-tight hidden sm:inline-block bg-clip-text text-transparent bg-gradient-to-r from-white via-slate-200 to-cyan-400">
-            {PERSONAL_INFO.name}
+          <span
+            className="inline-flex items-center justify-center w-9 h-9 rounded-lg text-white font-bold text-sm"
+            style={{ backgroundColor: 'var(--primary)' }}
+          >
+            KS.
           </span>
         </a>
 
-        {/* Desktop Nav Links */}
-        <nav className="hidden xl:flex items-center gap-1 bg-white/5 dark:bg-white/5 light-mode:bg-black/5 backdrop-blur-md px-4 py-1.5 rounded-full border border-white/10">
-          {navLinks.map((link) => {
+        <nav
+          aria-label="Primary navigation"
+          className="hidden md:flex items-center gap-7 text-sm font-semibold"
+        >
+          {NAV_LINKS.map((link) => {
             const isActive = activeSection === link.href.substring(1);
             return (
               <a
                 key={link.name}
                 href={link.href}
-                className={`px-3 py-1.5 rounded-full text-xs font-semibold tracking-wide transition-all ${
-                  isActive
-                    ? 'bg-cyan-500 text-black shadow-md shadow-cyan-500/25'
-                    : 'text-slate-300 hover:text-white hover:bg-white/10'
-                }`}
+                onClick={(e) => scrollToSection(e, link.href)}
+                className="transition-opacity hover:opacity-75"
+                style={{ color: isActive ? 'var(--primary)' : 'var(--text)' }}
               >
                 {link.name}
               </a>
@@ -89,59 +98,55 @@ export const Navbar: React.FC<NavbarProps> = ({ darkMode, setDarkMode }) => {
           })}
         </nav>
 
-        {/* Right CTA / Controls */}
         <div className="flex items-center gap-3">
-          {/* Dark Mode Toggle */}
           <button
+            id="theme-toggle"
+            type="button"
             onClick={() => setDarkMode(!darkMode)}
-            className="p-2.5 rounded-xl glass-card text-slate-300 hover:text-cyan-400 hover:border-cyan-500/40 transition-all cursor-pointer"
-            aria-label="Toggle Theme"
+            aria-label="Toggle light and dark theme"
+            className="w-10 h-10 rounded-xl border-2 flex items-center justify-center cursor-pointer transition-transform hover:-translate-y-0.5"
+            style={{ borderColor: 'var(--border)', backgroundColor: 'var(--surface)' }}
           >
-            {darkMode ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-cyan-500" />}
+            <span className="material-symbols-outlined text-lg" aria-hidden="true">
+              {darkMode ? 'light_mode' : 'dark_mode'}
+            </span>
           </button>
 
-          {/* Download Resume Button */}
           <button
-            onClick={downloadResumePDF}
-            className="hidden sm:flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-black shadow-lg shadow-cyan-500/20 hover:shadow-cyan-500/40 hover:-translate-y-0.5 transition-all cursor-pointer"
+            id="mobile-menu-btn"
+            type="button"
+            onClick={() => setMobileMenuOpen((prev) => !prev)}
+            aria-expanded={mobileMenuOpen}
+            aria-label="Open menu"
+            className="md:hidden w-10 h-10 rounded-xl border-2 flex items-center justify-center cursor-pointer"
+            style={{ borderColor: 'var(--border)', backgroundColor: 'var(--surface)' }}
           >
-            <Download className="w-3.5 h-3.5" />
-            Resume
-          </button>
-
-          {/* Mobile Menu Toggle */}
-          <button
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="xl:hidden p-2 rounded-lg glass-card text-slate-300 hover:text-white"
-          >
-            {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+            <span className="material-symbols-outlined text-lg" aria-hidden="true">
+              {mobileMenuOpen ? 'close' : 'menu'}
+            </span>
           </button>
         </div>
       </div>
 
-      {/* Mobile Drawer Menu */}
       {mobileMenuOpen && (
-        <div className="xl:hidden glass-card border-b border-white/10 px-6 py-6 mt-3 flex flex-col gap-3 animate-fadeIn">
-          {navLinks.map((link) => (
-            <a
-              key={link.name}
-              href={link.href}
-              onClick={() => setMobileMenuOpen(false)}
-              className="text-sm font-semibold text-slate-200 hover:text-cyan-400 py-2 border-b border-white/5"
-            >
-              {link.name}
-            </a>
-          ))}
-          <button
-            onClick={() => {
-              downloadResumePDF();
-              setMobileMenuOpen(false);
-            }}
-            className="w-full flex items-center justify-center gap-2 py-3 mt-2 rounded-xl font-bold bg-cyan-500 text-black"
-          >
-            <Download className="w-4 h-4" />
-            Download Resume PDF
-          </button>
+        <div
+          id="mobile-menu"
+          className="md:hidden px-6 py-4 border-t-2"
+          style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
+        >
+          <nav aria-label="Mobile navigation" className="flex flex-col gap-3 text-sm font-semibold">
+            {NAV_LINKS.map((link) => (
+              <a
+                key={link.name}
+                href={link.href}
+                onClick={(e) => scrollToSection(e, link.href)}
+                className="py-1"
+                style={{ color: activeSection === link.href.substring(1) ? 'var(--primary)' : 'var(--text)' }}
+              >
+                {link.name}
+              </a>
+            ))}
+          </nav>
         </div>
       )}
     </header>

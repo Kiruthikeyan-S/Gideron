@@ -1,68 +1,61 @@
-import React, { useState, useEffect } from 'react';
-import { LoadingScreen } from './components/LoadingScreen';
+import { useState, useEffect } from 'react';
+import { MotionConfig } from 'framer-motion';
 import { ScrollProgress } from './components/ScrollProgress';
-import { CursorLens } from './components/CursorLens';
-import { ParticleBackground } from './components/ParticleBackground';
 import { Navbar } from './components/Navbar';
 import { Hero } from './components/Hero';
-import { About } from './components/About';
-import { Skills } from './components/Skills';
-import { Experience } from './components/Experience';
 import { Projects } from './components/Projects';
-import { GitHubSection } from './components/GitHubSection';
-import { DesignPortfolio } from './components/DesignPortfolio';
-import { Services } from './components/Services';
-import { Certifications } from './components/Certifications';
-import { Achievements } from './components/Achievements';
+import { Skills } from './components/Skills';
+import { About } from './components/About';
+import { Experience } from './components/Experience';
 import { Contact } from './components/Contact';
 import { Footer } from './components/Footer';
 
 export function App() {
-  const [darkMode, setDarkMode] = useState(true);
+  const [darkMode, setDarkMode] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('ks_theme_03') === 'dark';
+    } catch {
+      return false;
+    }
+  });
 
   useEffect(() => {
-    if (darkMode) {
-      document.body.classList.remove('light-mode');
-    } else {
-      document.body.classList.add('light-mode');
+    const root = document.documentElement;
+    root.classList.toggle('dark', darkMode);
+    try {
+      localStorage.setItem('ks_theme_03', darkMode ? 'dark' : 'light');
+    } catch {
+      // Ignore storage errors
     }
   }, [darkMode]);
 
   return (
-    <div className="relative min-h-screen selection:bg-cyan-500 selection:text-black">
-      {/* Loading Screen */}
-      <LoadingScreen />
+    <MotionConfig reducedMotion="user">
+      <div
+        className="min-h-screen antialiased"
+        style={{ backgroundColor: 'var(--bg)', color: 'var(--text)' }}
+      >
+        <ScrollProgress />
+        <Navbar darkMode={darkMode} setDarkMode={setDarkMode} />
 
-      {/* Top Viewport Scroll Progress Bar */}
-      <ScrollProgress />
+        <main id="main-content" className="relative overflow-x-clip">
+          {/* 01. Home */}
+          <Hero />
+          {/* 02. Featured Projects */}
+          <Projects />
+          {/* 03. Technical Skills */}
+          <Skills />
+          {/* 04. About */}
+          <About />
+          {/* 05. Experience */}
+          <Experience />
+          {/* 06. Contact */}
+          <Contact />
+        </main>
 
-      {/* Interactive Refraction Glass Lens Magnifier */}
-      <CursorLens />
-
-      {/* Dynamic AI Neural Network Background Canvas */}
-      <ParticleBackground />
-
-      {/* Sticky Navigation Bar */}
-      <Navbar darkMode={darkMode} setDarkMode={setDarkMode} />
-
-      {/* Main Page Content */}
-      <main className="relative z-10">
-        <Hero />
-        <About />
-        <Skills />
-        <Experience />
-        <Projects />
-        <GitHubSection />
-        <DesignPortfolio />
-        <Services />
-        <Certifications />
-        <Achievements />
-        <Contact />
-      </main>
-
-      {/* Footer */}
-      <Footer />
-    </div>
+        <Footer />
+      </div>
+    </MotionConfig>
   );
 }
 
